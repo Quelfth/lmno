@@ -1,7 +1,7 @@
 use std::num::ParseIntError;
 
 
-#[derive(Debug)]
+#[derive(PartialEq, Debug)]
 pub enum Error {
     MixedWhitespace,
     InvalidEscape,
@@ -12,4 +12,13 @@ pub enum Error {
     MissingValue,
     MismatchedEntry,
     ValueInScalar,
+}
+
+#[derive(Debug)]
+pub struct MixedWhitespaceError;
+
+impl From<MixedWhitespaceError> for Error {
+    fn from(_: MixedWhitespaceError) -> Self {
+        Self::MixedWhitespace
+    }
 }

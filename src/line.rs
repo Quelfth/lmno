@@ -1,5 +1,5 @@
 
-use crate::Error;
+use crate::error::MixedWhitespaceError;
 
 #[derive(Copy, Clone)]
 pub struct LmnoLine<'s> {
@@ -13,9 +13,9 @@ pub enum WhitespaceType {
     Tabs,
 }
 
-pub fn check_whitespace(current: &mut Option<WhitespaceType>, found: WhitespaceType) -> Result<(), Error> {
+pub fn check_whitespace(current: &mut Option<WhitespaceType>, found: WhitespaceType) -> Result<(), MixedWhitespaceError> {
     match current {
-        Some(current) => (*current == found).then_some(()).ok_or(Error::MixedWhitespace),
+        Some(current) => (*current == found).then_some(()).ok_or(MixedWhitespaceError),
         None => {
             *current = Some(found);
             Ok(())
@@ -38,7 +38,7 @@ impl<'s> LmnoLines<'s> {
 }
 
 impl<'s> Iterator for LmnoLines<'s> {
-    type Item = Result<LmnoLine<'s>, Error>;
+    type Item = Result<LmnoLine<'s>, MixedWhitespaceError>;
 
     fn next(&mut self) -> Option<Self::Item> {
         self.next_transposed().transpose()
@@ -46,7 +46,7 @@ impl<'s> Iterator for LmnoLines<'s> {
 }
 
 impl<'s> LmnoLines<'s> {
-    pub fn next_transposed(&mut self) -> Result<Option<LmnoLine<'s>>, Error> {
+    pub fn next_transposed(&mut self) -> Result<Option<LmnoLine<'s>>, MixedWhitespaceError> {
         for line in self.lines.by_ref() {
             let mut indent = 0;
             for char in line.chars() {

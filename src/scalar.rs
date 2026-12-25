@@ -29,7 +29,7 @@ pub fn parse_number_or_bool(src: &str) -> Result<HeaderValue, Error> {
                 src = &src[1..];
             }
             
-            let mut pair = (src, 1i128);
+            let mut pair = (src, 0i128);
             if let Some((mantissa, exponent)) = src.split_once("+") {
                 let mantissa = mantissa.trim();
                 if !mantissa.ends_with('e') { return Err(Error::InvalidLiteral) }
@@ -47,13 +47,13 @@ pub fn parse_number_or_bool(src: &str) -> Result<HeaderValue, Error> {
                 while fraction > 1. {
                     fraction /= radix as f64;
                 }
-                HeaderValue::Float((whole + fraction).powf(exponent as f64))
+                HeaderValue::Float((whole + fraction) * (radix as f64).powf(exponent as f64) * if positive { 1. } else { -1. })
             } else {
                 let whole = parse_integer(src, radix)?;
                 if exponent < 0 {
-                    HeaderValue::Float((whole as f64).powf(exponent as f64))
+                    HeaderValue::Float((whole as f64) * (radix as f64).powf(exponent as f64) * if positive { 1. } else { -1. })
                 } else {
-                    HeaderValue::Integer(whole.pow(exponent as u32))
+                    HeaderValue::Integer(whole * (radix as i128).pow(exponent as u32) * if positive { 1 } else { -1 })
                 }
             }
         }

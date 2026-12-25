@@ -62,7 +62,12 @@ impl<'a> LmnoLine<'a> {
                 })
             }
             _ => {
-                let Some((i, _)) = self.text.char_indices().find(|(_, c)| matches!(c, '=' | ':')) else { return Err(Error::MissingValue) };
+                let Some((i, _)) = self.text.char_indices().find(|(_, c)| matches!(c, '=' | ':')) else {
+                    return Ok(Header {
+                        key: Some(self.text.trim().to_owned()),
+                        value: None,
+                    });
+                };
                 let (key, rest) = self.text.split_at(i);
                 let value = parse_header_value(rest.trim())?;
 

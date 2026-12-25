@@ -13,7 +13,9 @@ use crate::{
 
 pub fn parse(src: &str) -> Result<Value, Error> {
 
+    #[derive(Default)]
     enum Collection {
+        #[default]
         Empty,
         List(Vec<Value>),
         Map(HashMap<String, Value>),
@@ -67,16 +69,23 @@ pub fn parse(src: &str) -> Result<Value, Error> {
         }
     }
 
+    #[derive(Default)]
+    struct StackFrame {
+        indent: Option<usize>,
+        key: Option<String>,
+        value: Collection,
+    }
+
     let mut stack = Vec::new();
-    stack.push((None, None, Collection::Empty));
+    stack.push(StackFrame::default());
 
     for line in LmnoLines::new(src) {
         let line = line?;
-        while stack.last().unwrap().0.is_some_and(|i| line.indent <= i) {
-             let (_, key, value) = stack.pop().unwrap();
-             stack.last_mut().unwrap().2.insert(key, value.into_value())?;
+        while stack.last().unwrap().indent.is_some_and(|i| line.indent <= i) {
+             let StackFrame{ key, value, .. } = stack.pop().unwrap();
+             stack.last_mut().unwrap().value.insert(key, value.into_value())?;
         }
-        if let (_, _, Collection::String { quoted, string }) = stack.last_mut().unwrap() {
+        if let StackFrame { value: Collection::String { quoted, string }, .. } = stack.last_mut().unwrap() {
             if *quoted {
                 match line.text.chars().next().unwrap() {
                     '"' => {
@@ -102,21 +111,22 @@ pub fn parse(src: &str) -> Result<Value, Error> {
         }
 
         let header = line.parse_header()?;
-        match header.value {
-            None => {
-                stack.push((Some(line.indent), header.key, Collection::Empty))
-            }
-            Some(HeaderValue::String { quoted, text }) => {
-                stack.push((Some(line.indent), header.key, Collection::String { quoted, string: text }))
-            }
-            Some(value) => stack.push((Some(line.indent), header.key, Collection::Single(value.into_value()))),
-        }
+
+        stack.push(StackFrame {
+            indent: Some(line.indent),
+            key: header.key,
+            value: match header.value {
+                None => Collection::Empty,
+                Some(HeaderValue::String { quoted, text }) => Collection::String { quoted, string: text },
+                Some(value) => Collection::Single(value.into_value()),
+            },
+        });
     }
 
-    while stack.last().unwrap().0.is_some() {
-         let (_, key, value) = stack.pop().unwrap();
-         stack.last_mut().unwrap().2.insert(key, value.into_value())?;
+    while stack.last().unwrap().indent.is_some() {
+         let StackFrame { key, value, .. } = stack.pop().unwrap();
+         stack.last_mut().unwrap().value.insert(key, value.into_value())?;
     }
 
-    Ok(stack.pop().unwrap().2.into_value())
+    Ok(stack.pop().unwrap().value.into_value())
 }
