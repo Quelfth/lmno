@@ -183,4 +183,20 @@ impl Value {
             None
         }
     }
+
+    pub fn or_entry(&self, key: &str) -> &Self {
+        if let Self::Map(map) = self && let Some(entry) = map.get(key) {
+            entry
+        } else {
+            self
+        }
+    }
+
+    pub fn or_entry_mut(&mut self, key: &str) -> &mut Self {
+        if let Self::Map(map) = self && let Some(entry) = map.get_mut(key) {
+            entry
+        } else {
+            self
+        }
+    }
 }
