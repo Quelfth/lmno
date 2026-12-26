@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Default, Debug)]
 pub enum Value {
+    #[default]
     Empty,
     Bool(bool),
     Integer(i128),
